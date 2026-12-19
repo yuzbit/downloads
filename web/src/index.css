@@ -1,0 +1,431 @@
+@import "tailwindcss";
+
+/* Design tokens: graphite · dark dashboard (neutral dark gray + blue accent); the light theme overrides below via data-theme */
+@theme {
+  --font-sans: Inter, -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  /* Three radius levels: sm progress bar/checkbox · md controls · lg cards/popovers; dots, avatars and switches use full */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --color-canvas: #0a0b0f;
+  --color-card: #121419;
+  --color-edge: #1f222a;
+  --color-track: #22262e;
+  --color-field: #1a1d24;
+  --color-hover: #16181e;
+  --color-dash: #323741;
+  --color-ink: #edeef0;
+  --color-ink-2: #edeef0;
+  --color-sub: #959ba6;
+  /* menu rows on the left, as in the other YesNAS apps */
+  --color-side: #959ba6;
+  --color-rail: #0a0b0f;
+  /* the chosen menu row */
+  --color-on: #1a1b1f;
+  --color-mute: #6f7582;
+  --color-accent: #4c8dff;
+  --color-ok: #34d399;
+  --color-warn: #c98d62;
+  --color-orange-300: #d8b294;
+  --color-bad: #d92d20;
+
+  --color-nav: #0a0b0f;
+  --color-nav-fg: #edeef0;
+  --color-nav-sub: #9aa0ab;
+  --color-nav-chip: #1a1d24;
+  --color-nav-line: #1d2027;
+  --color-nav-btn: #282c35;
+  --color-nav-panel: #121419;
+  --color-overlay: var(--color-card);
+  /* Faint tint over the background (hover, thin dividers): white in the dark theme, black in the light theme */
+  --color-tint: #fff;
+  /* Segmented control: the track and the selected segment */
+  --color-seg-bg: var(--color-field);
+  --color-seg: var(--color-track);
+  /* Terminal, code */
+  --color-term: #0c0d11;
+  --color-term-side: #0f1116;
+  --color-term-tab: #13151b;
+  --color-syn-kw: #c3a6ff;
+  --color-syn-key: #82b7ff;
+  --color-syn-str: #9fd59a;
+  --color-syn-num: #f2b980;
+  --color-syn-tag: #e8c872;
+  /* Uncategorized and spare parts in charts */
+  --color-grey: #5b6270;
+  --color-rest: #434956;
+  --color-free: #2f343d;
+  --color-tip: #24272d;
+  --scroll-thumb: #2b2f38;
+  --scroll-thumb-hover: #3a3f4a;
+
+  /* Motion: unified easing and durations, symmetric enter/exit */
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 0.18s var(--ease-soft) both;
+  --animate-fade-out: fade-out 0.16s ease-in both;
+  --animate-pop-in: pop-in 0.22s var(--ease-soft) both;
+  --animate-pop-out: pop-out 0.16s ease-in both;
+  --animate-grow-in: grow-in 0.24s var(--ease-soft) both;
+  --animate-grow-out: grow-out 0.18s ease-in both;
+  --animate-sheet-in: sheet-in 0.3s var(--ease-soft) both;
+  --animate-sheet-out: sheet-out 0.2s ease-in both;
+  --animate-drawer-in: drawer-in 0.28s var(--ease-soft) both;
+  --animate-drawer-out: drawer-out 0.2s ease-in both;
+  --animate-toast-in: toast-in 0.28s var(--ease-soft) both;
+  --animate-shake: shake 0.36s ease-in-out;
+  --animate-rise: rise 0.5s var(--ease-soft) both;
+  --animate-drift: drift 1.4s ease-out both;
+  --animate-toast-out: toast-out 0.18s ease-in both;
+
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes drift { 0% { opacity: 0; transform: translateY(3px); } 18% { opacity: 1; transform: translateY(0); } 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+  @keyframes fade-out { to { opacity: 0; } }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+  @keyframes pop-out { to { opacity: 0; transform: translateY(4px) scale(0.98); } }
+  @keyframes grow-in { from { opacity: 0; transform: translateY(-8px) scale(0.85); } }
+  @keyframes grow-out { to { opacity: 0; transform: translateY(-8px) scale(0.85); } }
+  @keyframes sheet-in { from { opacity: 0; transform: translateX(32px); } }
+  @keyframes sheet-out { to { opacity: 0; transform: translateX(32px); } }
+  @keyframes drawer-in { from { transform: translateX(-100%); } }
+  @keyframes drawer-out { to { transform: translateX(-100%); } }
+  @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  /* Speed test: arrows flow up / down, bars run left to right */
+  @keyframes flow-up { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }
+  @keyframes flow-down { 0% { opacity: 0; transform: translateY(-4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(4px); } }
+  /* Three dots like Newton's cradle: the left one swings out and back to the middle, then the right one swings out and back */
+  @keyframes knock-l { 0%, 50%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } }
+  @keyframes knock-r { 0%, 50%, 100% { transform: translateX(0); } 75% { transform: translateX(6px); } }
+  /* When the speed test result arrives, the number flashes */
+  @keyframes flash { 0%, 100% { background-color: transparent; } 15%, 45% { background-color: color-mix(in srgb, var(--color-accent) 22%, transparent); } }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+  @keyframes toast-out { to { opacity: 0; transform: translateX(16px); } }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-canvas);
+    /* always reserve space for the scrollbar, so the page doesn't shift sideways when its height changes */
+    scrollbar-gutter: stable;
+    /* Dark scrollbar: thumb and outline in the same color family, transparent track */
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+  html:hover {
+    scrollbar-color: var(--scroll-thumb-hover) transparent;
+  }
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+  body {
+    @apply min-h-svh bg-canvas font-sans text-ink antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  /* Keyboard focus: a uniform accent-colored outline, not shown on mouse clicks */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  }
+}
+
+/* Mobile: same colors as desktop, rounder corners */
+@media (width < 48rem) {
+  :root {
+    --radius-md: 10px;
+    --radius-lg: 18px;
+  }
+}
+
+/* Light theme: a very light gray page and menu, white cards, hairline #ebebeb edges, near-black text with mid-gray secondary text, a clear blue accent */
+:root[data-theme='light'] {
+  --color-canvas: #fafafa;
+  --color-rail: #fafafa;
+  --color-on: #ebebeb;
+  --color-card: #ffffff;
+  --color-edge: #ebebeb;
+  --color-track: #ebebeb;
+  --color-field: #ffffff;
+  --color-hover: #fafafa;
+  --color-dash: #c9c9c9;
+  --color-ink: #171717;
+  --color-ink-2: #171717;
+  --color-sub: #666666;
+  --color-side: #4d4d4d;
+  --color-mute: #8f8f8f;
+  --color-accent: #006bff;
+  --color-ok: #28a46e;
+  --color-warn: #c27a3e;
+  --color-orange-300: #c0702c;
+  --color-red-300: #d93f35;
+  --color-red-400: #e0453b;
+  --color-amber-300: #b08214;
+  --color-emerald-300: #1f9466;
+  --color-sky-300: #2a86c0;
+  --color-violet-300: #8463dc;
+  --color-blue-300: #006bff;
+  --color-bad: #e5484d;
+
+  --color-nav: #fafafa;
+  --color-nav-fg: #1d1d1f;
+  --color-nav-sub: #86868b;
+  --color-nav-chip: #f0f0f3;
+  --color-nav-line: #ebebeb;
+  --color-nav-btn: #dedee3;
+  --color-nav-panel: #ffffff;
+
+  /* Overlays such as hover and selected use grayish black, lighter on white */
+  --color-tint: #171717;
+  --color-seg-bg: #f5f5f7;
+  --color-seg: #ffffff;
+  --color-term: #fcfcfd;
+  --color-term-side: #f8f8fa;
+  --color-term-tab: #ffffff;
+  --color-syn-kw: #8a4fd0;
+  --color-syn-key: #2a6ccc;
+  --color-syn-str: #3a8a3e;
+  --color-syn-num: #bf6418;
+  --color-syn-tag: #96700a;
+  --color-grey: #b4b7bf;
+  --color-rest: #cfd1d6;
+  --color-free: #ececf0;
+  --color-tip: #ffffff;
+  --scroll-thumb: #d6d6db;
+  --scroll-thumb-hover: #bdbdc4;
+  --shadow-card: 0 0 0 0.5px rgb(0 0 0 / 0.05), 0 1px 2px rgb(0 0 0 / 0.025);
+  --shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 8px 28px -6px rgb(0 0 0 / 0.12);
+}
+/* Light desktop: white cards with only a hairline edge, no shadow */
+:root[data-theme='light'] .card {
+  border-color: var(--color-edge);
+  box-shadow: none;
+}
+/* Light: white fields with a hairline edge that darkens on hover */
+:root[data-theme='light'] .field:hover {
+  border-color: #c9c9c9;
+}
+/* Light: dialogs and menus are solid white, over a lighter dimming */
+:root[data-theme='light'] .panel {
+  background: #fff;
+  backdrop-filter: none;
+}
+:root[data-theme='light'] .scrim {
+  background: rgb(0 0 0 / 0.28);
+}
+/* Light: shadows for menus, dialogs and tips should be light; the black shadows of dark would be too heavy on white */
+:root[data-theme='light'] .panel,
+:root[data-theme='light'] [class*='shadow-black'] {
+  border-color: transparent;
+  box-shadow: var(--shadow-float);
+}
+/* Light: ordinary buttons use a white background with a thin border, to stand apart from the light gray background */
+:root[data-theme='light'] .btn-2 {
+  border-color: rgb(0 0 0 / 0.1);
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+:root[data-theme='light'] .btn-2:hover:not(:disabled) {
+  border-color: rgb(0 0 0 / 0.16);
+  background: #fafafb;
+}
+/* Light mobile: like iOS grouped lists, light gray background with white cards, no borders or shadows */
+@media (width < 48rem) {
+  :root[data-theme='light'] {
+    --color-canvas: #fafafa;
+    --color-nav: #fafafa;
+    --color-nav-line: #ebebeb;
+    --color-card: #ffffff;
+    --color-edge: #ebebeb;
+    --color-field: #ffffff;
+    --color-hover: #fafafa;
+  }
+  :root[data-theme='light'] .card {
+    box-shadow: none;
+  }
+}
+
+/* Mobile: inputs at least 16px, otherwise iPhone zooms the page when focusing */
+@media (width < 48rem) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Card */
+/* Scrollbar hidden normally, shown only when the mouse is over it */
+@utility scroll-hover {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover {
+    scrollbar-color: var(--scroll-thumb-hover) transparent;
+  }
+}
+
+@utility card {
+  @apply rounded-lg border border-edge bg-card max-md:border-transparent;
+}
+
+/* Centered fixed-width container: 1600px, margins tighten step by step on narrow screens */
+@utility page {
+  @apply mx-auto w-full max-w-[1600px] px-5 md:px-6 lg:px-8;
+}
+
+/* Floating panel: shared by menus, dropdowns, dialogs, toasts and the top bar panels. It lets the page show through, blurred */
+@utility panel {
+  @apply rounded-lg border border-edge bg-overlay/85 shadow-lg shadow-black/25 backdrop-blur-xl backdrop-saturate-150;
+}
+
+/* Input control appearance */
+@utility field {
+  @apply h-9 w-full rounded-md border border-edge bg-field px-3 text-sm text-ink transition-colors outline-none placeholder:text-mute hover:border-dash focus:border-accent/70 focus:ring-3 focus:ring-accent/15;
+}
+
+/* Playback progress */
+.seek {
+  height: 20px;
+  appearance: none;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+}
+.seek::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* Indicator light blinks on drive reads/writes (speed is set in the page by read/write rate, so it isn't in the theme) */
+@keyframes disk-blink { 0%, 100% { opacity: 1; } 30% { opacity: 0.15; } 55% { opacity: 1; } 70% { opacity: 0.3; } }
+
+/* Setup done: ring → check → glow, then the glow slowly breathes */
+.done-ring, .done-tick { stroke-dasharray: 1 2; }
+.done-ring { animation: done-draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) 0.15s both; }
+.done-tick { animation: done-draw 0.35s cubic-bezier(0.3, 0, 0.2, 1) 0.75s both; }
+.done-mark { animation: done-pop 0.45s cubic-bezier(0.3, 0, 0.2, 1) 0.95s; }
+.done-glow { animation: fade-in 0.6s ease-out 0.85s both, done-breathe 3.2s ease-in-out 1.6s infinite; }
+.done-wave { animation: done-wave 1.1s cubic-bezier(0.2, 0.6, 0.3, 1) 1s both; }
+@keyframes done-draw { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
+@keyframes done-pop { 40% { transform: scale(1.1); } }
+@keyframes done-wave { from { opacity: 0; transform: scale(1); } 12% { opacity: 0.7; } to { opacity: 0; transform: scale(2.1); } }
+@keyframes done-breathe { 50% { opacity: 0.55; transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .done-ring, .done-tick, .done-mark, .done-glow { animation: none; }
+  .done-wave { display: none; }
+}
+
+/* The heartbeat on the system monitor button: drawn in from the left, then wiped out from the left */
+.pulse-run { animation: pulse-run linear infinite; }
+@keyframes pulse-run { from { stroke-dashoffset: 1; } to { stroke-dashoffset: -1; } }
+@media (prefers-reduced-motion: reduce) {
+  .pulse-run { animation: none; }
+}
+
+/* The 404 page: the magnifying glass looks around the folder */
+.look-around { animation: look-around 4.5s ease-in-out infinite; }
+@keyframes look-around { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-26px, 5px); } 50% { transform: translate(-14px, -13px); } 75% { transform: translate(7px, -7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .look-around { animation: none; }
+}
+
+/* No pinch zoom or double-tap zoom on any page (easy to trigger by accident on a car or tablet screen).
+   Places that handle gestures themselves set their own touch-action, and the intersection keeps them in charge */
+html {
+  touch-action: pan-x pan-y;
+}
+
+/* Search match: a soft yellow mark behind the matched text, the same as in YesNAS */
+.hit {
+  border-radius: 2px;
+  background: rgb(255 200 0 / 0.25);
+  color: inherit;
+}
+:root[data-theme='light'] .hit {
+  background: rgb(255 214 0 / 0.42);
+}
+
+/* Inside YesNAS the page runs under its top bar, so draw the scrollbar like the album's: a thin rounded thumb whose track starts below that bar */
+@supports selector(::-webkit-scrollbar) {
+  /* Chrome ignores the ::-webkit-scrollbar rules while scrollbar-color is set */
+  :root.embedded {
+    scrollbar-color: auto;
+  }
+}
+:root.embedded {
+  /* always keep the scrollbar's lane (empty when nothing scrolls), so switching between a long and a short view doesn't shift the page sideways; scrollbar-gutter alone doesn't do it for the whole page in Chrome */
+  overflow-y: scroll;
+}
+:root.embedded::-webkit-scrollbar {
+  width: 12px;
+}
+:root.embedded::-webkit-scrollbar-track {
+  background: transparent;
+  margin-top: var(--inset, 0px);
+}
+:root.embedded::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
+}
+:root.embedded::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  :root.embedded {
+    scrollbar-width: thin;
+  }
+}
+/* boxes that scroll inside the page, such as a dialog or a list, get the same dark thumb rather than the browser's light one */
+:root.embedded *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+:root.embedded *::-webkit-scrollbar-track {
+  background: transparent;
+}
+:root.embedded *::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background-clip: padding-box;
+}
+:root.embedded *::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: padding-box;
+}

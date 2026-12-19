@@ -1,0 +1,35 @@
+# Downloads on this NAS, shown inside YesNAS at /apps/downloads/.
+# Secrets (DL_CLIENT_ID, DL_CLIENT_SECRET, DL_IMPORT_TOKEN) are in .env next to this file, mode 600.
+name: downloads
+
+services:
+  server:
+    image: yesnas-downloads:local
+    # host network: YesNAS reaches the app on 127.0.0.1, the app reaches YesNAS there, and peers reach aria2 on the BT port
+    network_mode: host
+    env_file: .env
+    environment:
+      DL_ADDR: 127.0.0.1:18090
+      DL_HOST_URL: http://127.0.0.1:8088
+      DL_APP_ID: downloads
+      DL_HOST_MOUNTS: /mnt:/host/mnt,/data:/host/data
+      DL_PEER_PORT: "6881"
+      TZ: America/New_York
+    volumes:
+      - config:/config
+      # downloads go into storage; rslave: pools and drives added later appear by themselves
+      - type: bind
+        source: /mnt
+        target: /host/mnt
+        bind:
+          propagation: rslave
+      - type: bind
+        source: /data
+        target: /host/data
+        bind:
+          propagation: rslave
+          create_host_path: false
+    restart: unless-stopped
+
+volumes:
+  config:
