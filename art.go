@@ -33,7 +33,7 @@ func bangumi(ctx context.Context, q string) []subject {
 		return nil
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "yesnas-downloads (https://github.com/i-dj/yesnas)") // Bangumi asks clients to say who they are
+	req.Header.Set("User-Agent", "yesnas-downloads (https://github.com/yuzbit/yesnas)") // Bangumi asks clients to say who they are
 	res, err := searchClient.Do(req)
 	if err != nil {
 		return nil
