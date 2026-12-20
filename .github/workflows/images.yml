@@ -92,10 +92,12 @@ jobs:
           images: |
             docker.io/yuzbit/${{ matrix.image }}
             ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          # latest only for a release tag: a manual run on a branch is a dev build and gets the branch name (main) instead
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=ref,event=branch
       - name: Create multi-arch manifest
         working-directory: /tmp/digests
         run: |
@@ -147,5 +149,8 @@ jobs:
           jq -n --arg v "$version" --argjson b "$build" --rawfile n notes.md --arg image "docker.io/yuzbit/download:$version" \
             '{app: "download", channel: "stable", version: $v, build: $b, notes: $n, minBuild: 0,
               files: [{platform: "image", name: "download", url: $image}]}' |
-            curl -fsS -X POST https://up.yuzbit.com/v1/publish \
-              -H "Authorization: Bearer $RELEASE_TOKEN" -H 'Content-Type: application/json' --data-binary @-
+            curl -sS -o answer.json -w '%{http_code}' -X POST https://up.yuzbit.com/v1/publish \
+              -H "Authorization: Bearer $RELEASE_TOKEN" -H 'Content-Type: application/json' --data-binary @- > code.txt
+          cat answer.json; echo
+          # rerunning a release (to fix its images) finds the build already registered: that's fine
+          [ "$(cat code.txt)" = 200 ] || { [ "$(cat code.txt)" = 400 ] && grep -q "$build" answer.json && grep -q '已经有构建号' answer.json; }
