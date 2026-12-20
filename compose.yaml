@@ -4,7 +4,8 @@ name: downloads
 
 services:
   server:
-    image: yesnas-downloads:local
+    # the released image (also on ghcr.io/i-dj/download); make image builds yesnas-downloads:local to try local changes
+    image: docker.io/yuzbit/download:latest
     # host network: YesNAS reaches the app on 127.0.0.1, the app reaches YesNAS there, and peers reach aria2 on the BT port
     network_mode: host
     env_file: .env

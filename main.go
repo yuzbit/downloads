@@ -61,9 +61,12 @@ func main() {
 		os.Exit(1)
 	}
 	cfg.IPv6 = globalIPv6()
+	center := newCenter(cfg.Data)
+	reports := newReporter(center)
 	aria, err := startAria(ctx, cfg)
 	if err != nil {
 		slog.Error("starting aria2", "err", err)
+		reports.add("starting aria2: "+err.Error(), "", "", 0, true)
 		os.Exit(1)
 	}
 	app, err := newApp(cfg, aria)
@@ -71,6 +74,8 @@ func main() {
 		slog.Error("loading", "err", err)
 		os.Exit(1)
 	}
+	app.center = center
+	go center.run(ctx)
 	app.startSpeed(ctx)
 	go app.watch(ctx)
 	go app.recheck(ctx)
@@ -81,14 +86,14 @@ func main() {
 	app.routes(mux)
 	mux.Handle("GET /", page(dist))
 
-	srv := &http.Server{Addr: cfg.Addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: cfg.Addr, Handler: reports.watch(mux), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(c)
 	}()
-	slog.Info("listening", "addr", cfg.Addr)
+	slog.Info("listening", "addr", cfg.Addr, "version", version)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		slog.Error("server", "err", err)
 		os.Exit(1)

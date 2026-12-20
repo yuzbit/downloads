@@ -27,6 +27,7 @@ type App struct {
 	store  *Store
 	checks checking
 	ports  ports
+	center *center // the release center: newest version
 }
 
 func newApp(cfg Config, aria *Aria) (*App, error) {
@@ -90,7 +91,13 @@ func fail(w http.ResponseWriter, code int, msg string) {
 
 func (a *App) me(w http.ResponseWriter, r *http.Request, u *User) {
 	dir, _ := a.defaultDir(r.Context(), u, r.URL.Query().Get("lang"))
-	reply(w, map[string]any{"name": u.Name, "admin": u.Admin, "dir": dir, "sources": len(a.store.Sources) > 0})
+	me := map[string]any{"name": u.Name, "admin": u.Admin, "dir": dir, "sources": len(a.store.Sources) > 0}
+	if a.center != nil {
+		for k, v := range a.center.status() {
+			me[k] = v
+		}
+	}
+	reply(w, me)
 }
 
 // defaultDir is the folder a user last saved to, or Downloads next to their photos folder

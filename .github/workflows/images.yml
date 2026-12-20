@@ -1,0 +1,151 @@
+# Builds the image and pushes it to Docker Hub (docker.io/yuzbit/download) and ghcr.io/<repository owner>/download:
+# the download manager (page inside) with aria2.
+# amd64 and arm64 build in parallel on native GitHub runners, without emulation, then merge into one multi-arch image.
+# Pushing a v* tag (git tag v0.1.0 && git push --tags) publishes that version and latest; it can also be run manually from the Actions page
+name: Images
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # One job per image and architecture; pushes by digest only, without tags yet
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [download]
+        platform: [linux/amd64, linux/arm64]
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+            arch: amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm # free ARM runners for public repositories
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Version
+        # tag v0.2.2 → 0.2.2; manual runs (not a tag) use dev
+        run: echo "VERSION=$([[ "$GITHUB_REF" == refs/tags/v* ]] && echo "${GITHUB_REF_NAME#v}" || echo dev)" >> "$GITHUB_ENV"
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          build-args: VERSION=${{ env.VERSION }}
+          context: .
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+      - name: Export digest
+        run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.image }}-${{ matrix.arch }}
+          path: /tmp/digests/*
+          retention-days: 1
+
+  # Both architectures done: merge into one image tagged with the version and latest
+  merge:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        image: [download]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digests-${{ matrix.image }}-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Docker Hub too (NAS image searches and most mirrors only know Docker Hub).
+      # DOCKERHUB_TOKEN is a Docker Hub personal access token with read & write access
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            docker.io/yuzbit/${{ matrix.image }}
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+      - name: Create multi-arch manifest
+        working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf 'ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}@sha256:%s ' *)
+      - name: Inspect image
+        run: |
+          docker buildx imagetools inspect docker.io/yuzbit/${{ matrix.image }}:latest
+          docker buildx imagetools inspect ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:latest
+
+  # Publish the GitHub Release once the image is pushed; the notes are this version's section of CHANGELOG.md
+  release:
+    needs: merge
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract release notes
+        run: |
+          awk -v tag="## ${GITHUB_REF_NAME}" '
+            $0 == tag || index($0, tag " ") == 1 { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See the commit history." > notes.md
+          cat notes.md
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+          fi
+      # Register it with the release center (up.yuzbit.com), which the app asks for the newest version (center.go):
+      # it can withdraw a bad release or require an update. The build number is worked out from the version the same way
+      # as buildOf there (0.1.2 → 1002). Skipped when the RELEASE_TOKEN secret (a publish token from its admin page) isn't set
+      - name: Register with the release center
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          [ -n "$RELEASE_TOKEN" ] || { echo "RELEASE_TOKEN isn't set, skipping"; exit 0; }
+          version=${GITHUB_REF_NAME#v}
+          [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "not a release version: $version, skipping"; exit 0; }
+          build=$(( BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3] ))
+          jq -n --arg v "$version" --argjson b "$build" --rawfile n notes.md --arg image "docker.io/yuzbit/download:$version" \
+            '{app: "download", channel: "stable", version: $v, build: $b, notes: $n, minBuild: 0,
+              files: [{platform: "image", name: "download", url: $image}]}' |
+            curl -fsS -X POST https://up.yuzbit.com/v1/publish \
+              -H "Authorization: Bearer $RELEASE_TOKEN" -H 'Content-Type: application/json' --data-binary @-
