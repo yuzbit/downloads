@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -49,6 +50,8 @@ func (a *App) routes(mux *http.ServeMux) {
 			h(w, r, u)
 		})
 	}
+	// YesNAS lists everyone's downloads with its background tasks; it proves itself with the token it gave this app
+	mux.HandleFunc("GET /api/progress", a.progress)
 	api("GET /api/me", a.me)
 	api("GET /api/tasks", a.tasks)
 	api("POST /api/tasks", a.add)
@@ -259,6 +262,21 @@ func (a *App) tasks(w http.ResponseWriter, r *http.Request, u *User) {
 		down, up = down+t.Down, up+t.Up
 	}
 	reply(w, map[string]any{"tasks": list, "down": down, "up": up})
+}
+
+// progress is every user's downloads, for YesNAS's background tasks. Only YesNAS may ask: it sends the token it gave this app.
+func (a *App) progress(w http.ResponseWriter, r *http.Request) {
+	got := r.Header.Get("X-Import-Token")
+	if a.cfg.Token == "" || subtle.ConstantTimeCompare([]byte(got), []byte(a.cfg.Token)) != 1 {
+		fail(w, http.StatusUnauthorized, "Not allowed")
+		return
+	}
+	list, err := a.list(r.Context(), &User{Admin: true})
+	if err != nil {
+		fail(w, http.StatusBadGateway, "The download engine isn't responding")
+		return
+	}
+	reply(w, map[string]any{"tasks": list})
 }
 
 // writable checks with YesNAS that the user may write in dir, creating it inside a folder they may write in, and returns the place in the container
