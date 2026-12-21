@@ -80,6 +80,7 @@ func main() {
 	go app.watch(ctx)
 	go app.recheck(ctx)
 	go app.keepPort(ctx)
+	app.linkBundled(ctx)
 
 	dist, _ := fs.Sub(webFiles, "web/dist")
 	mux := http.NewServeMux()

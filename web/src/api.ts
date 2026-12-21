@@ -25,7 +25,8 @@ export type Task = {
   planned?: boolean
 }
 export type Hit = { name: string; size: number; seeds: number; peers: number; source: string; when?: number; link: string; page?: string; poster?: string }
-export type Source = { id: string; name: string; url: string; hasKey?: boolean; apikey?: string }
+// user and password: the sign-in this app gave a manager installed beside it, sent to admins only
+export type Source = { id: string; name: string; url: string; hasKey?: boolean; apikey?: string; user?: string; password?: string }
 export type Me = { name: string; admin: boolean; dir: string; sources: boolean }
 
 /** A sign-in that ended sends the page to sign in again; YesNAS's single sign-on needs no clicks when signed in there */

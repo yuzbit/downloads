@@ -41,15 +41,19 @@ type Source struct {
 	Name   string `json:"name"`
 	URL    string `json:"url"`
 	APIKey string `json:"apikey,omitempty"`
+	// the sign-in this app gave a manager installed beside it, shown to admins so they can open it
+	User     string `json:"user,omitempty"`
+	Password string `json:"password,omitempty"`
 }
 
 type saved struct {
 	Tasks   map[string]*Meta    `json:"tasks"`
 	Sources []Source            `json:"sources"`
-	Dirs    map[string]string   `json:"dirs"`   // the last folder each user saved to
-	Places  map[string][]string `json:"places"` // every folder each user saved to, until they take it off their list
-	Checks  map[string]*Check   `json:"checks"` // the last check of each public site, by Prowlarr definition name
-	Speed   Speed               `json:"speed"`  // how fast and when downloads run
+	Dirs    map[string]string   `json:"dirs"`              // the last folder each user saved to
+	Places  map[string][]string `json:"places"`            // every folder each user saved to, until they take it off their list
+	Checks  map[string]*Check   `json:"checks"`            // the last check of each public site, by Prowlarr definition name
+	Speed   Speed               `json:"speed"`             // how fast and when downloads run
+	Bundled map[string]bool     `json:"bundled,omitempty"` // the managers installed beside this app that were added once, by kind
 }
 
 // Store keeps saved in one JSON file, written whole each time

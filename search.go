@@ -438,13 +438,18 @@ func (a *App) search(w http.ResponseWriter, r *http.Request, u *User) {
 	send(map[string]bool{"end": true})
 }
 
-// sources lists the search sources; the API keys are never sent back
+// sources lists the search sources; the API keys are never sent back. Admins also get the sign-in this app gave a
+// manager installed beside it, to open it.
 func (a *App) sources(w http.ResponseWriter, r *http.Request, u *User) {
 	a.store.mu.Lock()
 	defer a.store.mu.Unlock()
 	out := []map[string]any{}
 	for _, s := range a.store.Sources {
-		out = append(out, map[string]any{"id": s.ID, "name": s.Name, "url": s.URL, "hasKey": s.APIKey != ""})
+		m := map[string]any{"id": s.ID, "name": s.Name, "url": s.URL, "hasKey": s.APIKey != ""}
+		if u.Admin && s.Password != "" {
+			m["user"], m["password"] = s.User, s.Password
+		}
+		out = append(out, m)
 	}
 	reply(w, out)
 }
@@ -475,9 +480,14 @@ func (a *App) saveSources(w http.ResponseWriter, r *http.Request, u *User) {
 		if in[i].ID == "" {
 			in[i].ID = randomText(6)
 		}
-		if in[i].APIKey == "" {
-			if j := slices.IndexFunc(a.store.Sources, func(s Source) bool { return s.ID == in[i].ID }); j >= 0 {
+		// the sign-in can't be changed here: it is kept from before, while the address stays the same
+		in[i].User, in[i].Password = "", ""
+		if j := slices.IndexFunc(a.store.Sources, func(s Source) bool { return s.ID == in[i].ID }); j >= 0 {
+			if in[i].APIKey == "" {
 				in[i].APIKey = a.store.Sources[j].APIKey
+			}
+			if a.store.Sources[j].URL == in[i].URL {
+				in[i].User, in[i].Password = a.store.Sources[j].User, a.store.Sources[j].Password
 			}
 		}
 	}

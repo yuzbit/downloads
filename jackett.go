@@ -87,7 +87,8 @@ func bare(err error) error {
 
 var errJackettPassword = errors.New("Jackett has an admin password: remove it in Jackett so its sites can be managed here")
 
-// jackettAPI calls the parts of Jackett that need its web sign-in, which it gives freely while it has no admin password
+// jackettAPI calls the parts of Jackett that need its web sign-in, which it gives freely while it has no admin password,
+// or with the password saved with the source
 type jackettAPI struct {
 	base *url.URL
 	c    *http.Client
@@ -110,7 +111,14 @@ func newJackett(ctx context.Context, src Source) (*jackettAPI, error) {
 	}
 	res.Body.Close()
 	if strings.HasSuffix(strings.ToLower(res.Request.URL.Path), "/ui/login") {
-		return nil, errJackettPassword
+		if src.Password == "" {
+			return nil, errJackettPassword
+		}
+		if ok, err := jackettSignIn(ctx, j.c, base, src.Password); err != nil {
+			return nil, err
+		} else if !ok {
+			return nil, errJackettPassword
+		}
 	}
 	return j, nil
 }

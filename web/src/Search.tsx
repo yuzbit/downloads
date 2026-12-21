@@ -174,11 +174,20 @@ function useSources(open: boolean, round: number): { body: ReactNode; ready: boo
                     autoComplete="off"
                     className="field h-8 font-mono text-xs"
                   />
+                  {s.password && <SignIn s={s} />}
                   <span className="col-span-full mt-1 flex items-center gap-3 text-[13px]">
                     <button type="button" disabled={!s.url.trim() || r.busy} className="text-ink-2 hover:text-ink disabled:text-mute" onClick={() => void test(i)}>
                       {t`Test connection`}
                     </button>
                     <span className="h-3 w-px bg-edge" />
+                    {s.password && opened(s.url) && (
+                      <>
+                        <a href={opened(s.url)} target="_blank" rel="noreferrer" className="text-ink-2 hover:text-ink">
+                          {t`Open ${s.name}`}
+                        </a>
+                        <span className="h-3 w-px bg-edge" />
+                      </>
+                    )}
                     <button type="button" className="text-bad hover:text-red-300" onClick={() => drop(i)}>
                       {t`Delete`}
                     </button>
@@ -215,6 +224,45 @@ type Check = { ok: boolean; ms: number; err?: string; at: number }
 type Site = { id: string; src: string; name: string; desc: string; kinds?: string[]; lang: string; url: string; on: boolean; check?: Check }
 type Manager = { id: string; name: string; kind: string; error?: string }
 type Reply = { managers: Manager[]; sites: Site[]; checking?: { run: boolean; done: number; total: number } }
+/** The address of a manager installed beside this app, as this browser reaches it: the NAS's own name with the manager's port */
+function opened(url: string) {
+  try {
+    const u = new URL(url)
+    return ['127.0.0.1', 'localhost'].includes(u.hostname) ? `http://${location.hostname}:${u.port}` : u.origin
+  } catch {
+    return ''
+  }
+}
+
+/** The sign-in this app gave a manager installed beside it: Prowlarr asks for a user name and password, Jackett for a password */
+function SignIn({ s }: { s: Source }) {
+  const [see, setSee] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const copy = () => void navigator.clipboard?.writeText(s.password ?? '').then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))
+  return (
+    <>
+      <span className="text-[13px] text-sub">{t`Sign-in`}</span>
+      <span className="flex h-8 min-w-0 items-center gap-2 font-mono text-xs">
+        {s.user && (
+          <>
+            <span className="truncate">{s.user}</span>
+            <span className="text-mute">/</span>
+          </>
+        )}
+        <span className="truncate">{see ? s.password : '••••••••••'}</span>
+        <span className="ml-auto flex shrink-0 items-center gap-3 font-sans text-[13px]">
+          <button type="button" className="text-ink-2 hover:text-ink" onClick={() => setSee(!see)}>
+            {see ? t`Hide` : t`Show`}
+          </button>
+          <button type="button" className="text-ink-2 hover:text-ink" onClick={copy}>
+            {copied ? t`Copied` : t`Copy password`}
+          </button>
+        </span>
+      </span>
+    </>
+  )
+}
+
 /** One row: a site, with its copy in each manager that has it */
 type Row = { key: string; name: string; desc: string; kinds?: string[]; lang: string; url: string; via: Site[]; best?: Check }
 

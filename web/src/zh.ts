@@ -214,4 +214,9 @@ export const ZH: Record<string, string> = {
   'A source address must start with http:// or https://': '搜索源地址要以 http:// 或 https:// 开头',
   "Can't save": '无法保存',
   'Invalid request': '请求无效',
+  'Sign-in': '登录',
+  Hide: '隐藏',
+  Copied: '已复制',
+  'Copy password': '复制密码',
+  'Open {0}': '打开 {0}',
 }
