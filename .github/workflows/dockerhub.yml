@@ -1,0 +1,26 @@
+# Puts dockerhub.md on the image's Docker Hub page, so people there see what it is and how to run it.
+# Runs when that file changes on main, or by hand from the Actions page.
+# DOCKERHUB_TOKEN is the token the Images workflow uses; editing a page needs a personal access token with Read, Write, Delete access.
+name: Docker Hub page
+
+on:
+  push:
+    branches: [main]
+    paths: [dockerhub.md]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: yuzbit/download
+          short-description: "Download manager for YesNAS: links, magnets and torrents, signed in with YesNAS."
+          readme-filepath: dockerhub.md
