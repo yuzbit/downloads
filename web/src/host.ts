@@ -3,6 +3,7 @@
  * see-through navigation is (app:inset), and lets the app use its own folder picker, questions and messages.
  * Opened on its own, the page uses its own dialogs instead.
  */
+import { t } from './i18n'
 export const embedded = window.parent !== window
 
 export const send = (m: Record<string, unknown>) => window.parent.postMessage(m, location.origin)
@@ -66,3 +67,28 @@ export const confirm = (q: { title: string; desc?: string; confirmText?: string;
 export const openInFiles = (path: string, reveal = false) => embedded && send({ type: 'app:open', path, reveal })
 
 export const toast = (title: string, tone: 'info' | 'ok' | 'warn' | 'bad' = 'ok') => embedded && send({ type: 'app:toast', title, tone })
+
+/** A download's name in a message, cut short when long */
+const short = (name: string) => (name.length > 40 ? `${name.slice(0, 38)}…` : name)
+
+/** What an action on downloads says once done: for one, by name; for several, how many */
+const DONE: Record<string, [(name: string) => string, (n: number) => string]> = {
+  pause: [(s) => t`Paused ${s}`, (n) => t`Paused ${n} downloads`],
+  resume: [(s) => t`Resumed ${s}`, (n) => t`Resumed ${n} downloads`],
+  start: [(s) => t`Started ${s}`, (n) => t`Started ${n} downloads`],
+  retry: [(s) => t`Retrying ${s}`, (n) => t`Retrying ${n} downloads`],
+  remove: [(s) => t`Removed ${s}`, (n) => t`Removed ${n} downloads`],
+  removeFiles: [(s) => t`Removed ${s} and its files`, (n) => t`Removed ${n} downloads and their files`],
+  schedule: [(s) => t`Scheduled ${s}`, (n) => t`Scheduled ${n} downloads`],
+}
+
+/** Runs an action on each download and says in a message how it went; failures say why. */
+export async function report(names: string[], what: string, each: (i: number) => Promise<unknown>) {
+  const why = await Promise.all(names.map((_, i) => each(i).then(() => '', (e: Error) => e.message || t`Something went wrong`)))
+  const bad = why.filter(Boolean)
+  const ok = names.length - bad.length
+  const [one, many] = DONE[what] ?? [(s: string) => s, (n: number) => String(n)]
+  if (!bad.length) return void toast(names.length === 1 ? one(short(names[0])) : many(names.length))
+  if (names.length === 1) return void toast(`${short(names[0])}: ${bad[0]}`, 'bad')
+  toast(ok ? t`${ok} done, ${bad.length} failed: ${bad[0]}` : t`None worked: ${bad[0]}`, 'bad')
+}

@@ -28,7 +28,7 @@ import {
 import { SearchSettings, type SearchTab } from "./Search";
 import { PortDialog } from "./Port";
 import { SpeedDialog } from "./Speed";
-import { confirm, embedded, openInFiles, toast } from "./host";
+import { confirm, embedded, openInFiles, report, toast } from "./host";
 import { t } from "./i18n";
 import {
   Bar,
@@ -471,9 +471,9 @@ function TaskList({
       else n.delete(id);
       return n;
     });
-  const act = async (id: string, what: string) => {
-    mark([id], what);
-    await api(`tasks/${id}/${what}`, { method: "POST" }).catch(() => {});
+  const act = async (x: Task, what: string) => {
+    mark([x.id], what);
+    await report([x.name], what, () => api(`tasks/${x.id}/${what}`, { method: "POST" }));
     await reload();
   };
   const batch = async (list: Task[], what: string) => {
@@ -481,20 +481,21 @@ function TaskList({
       list.map((x) => x.id),
       what,
     );
-    await Promise.all(
-      list.map((x) =>
-        api(`tasks/${x.id}/${what}`, { method: "POST" }).catch(() => {}),
-      ),
+    await report(
+      list.map((x) => x.name),
+      what,
+      (i) => api(`tasks/${list[i].id}/${what}`, { method: "POST" }),
     );
     await reload();
   };
   const drop = async (list: Task[], files: boolean) => {
-    await Promise.all(
-      list.map((x) =>
-        api(`tasks/${x.id}${files ? "?files=1" : ""}`, {
+    await report(
+      list.map((x) => x.name),
+      files ? "removeFiles" : "remove",
+      (i) =>
+        api(`tasks/${list[i].id}${files ? "?files=1" : ""}`, {
           method: "DELETE",
-        }).catch(() => {}),
-      ),
+        }),
     );
     setSel(new Set());
     await reload();
@@ -861,22 +862,22 @@ function TaskList({
                           x.state === "held") && {
                           label: t`Pause`,
                           d: ICON.pause,
-                          go: () => void act(x.id, "pause"),
+                          go: () => void act(x, "pause"),
                         },
                         x.state === "paused" && {
                           label: t`Resume`,
                           d: ICON.play,
-                          go: () => void act(x.id, "resume"),
+                          go: () => void act(x, "resume"),
                         },
                         x.state === "sched" && {
                           label: t`Start now`,
                           d: ICON.play,
-                          go: () => void act(x.id, "start"),
+                          go: () => void act(x, "start"),
                         },
                         x.state === "fail" && {
                           label: t`Retry`,
                           d: ICON.refresh,
-                          go: () => void act(x.id, "retry"),
+                          go: () => void act(x, "retry"),
                         },
                         opens(x) && {
                           label: t`Show in folder`,

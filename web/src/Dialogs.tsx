@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, fromField, nextHour, toField, type Task } from './api'
 import { When, ClockTime, DayField } from './When'
-import { embedded, pickFiles, pickFolder, toast } from './host'
+import { embedded, pickFiles, pickFolder, report, toast } from './host'
 import { t } from './i18n'
 import { Button, cn, Dialog, DialogRow, Icon, ICON, Segmented, Spinner } from './ui'
 
@@ -376,7 +376,14 @@ export function ScheduleDialog({ tasks, onClose, onDone }: { tasks: Task[] | nul
     if (!task) return
     setBusy(true)
     try {
-      for (const x of tasks!) await api(`tasks/${x.id}/schedule`, { method: 'POST', body: { at: when } })
+      const list = tasks!
+      let failed = ''
+      await report(
+        list.map((x) => x.name),
+        'schedule',
+        (i) => api(`tasks/${list[i].id}/schedule`, { method: 'POST', body: { at: when } }).catch((e: Error) => Promise.reject((failed = e.message, e))),
+      )
+      if (failed) throw new Error(failed)
       onDone()
     } catch (e) {
       setErr((e as Error).message)

@@ -3,6 +3,10 @@
 Each version's section becomes the notes of its GitHub Release and of the release center (up.yuzbit.com).
 Newest first; headings look like `## v0.1.0 — 2026-12-19`. Fixes start with `Fix: `.
 
+## v0.1.5 — 2026-12-22
+
+- Pausing, resuming, starting, retrying, removing and scheduling downloads each say in a message how it went, and why when it failed
+
 ## v0.1.4 — 2026-12-22
 
 - Sites: the count at the top is of sites, a site in both Prowlarr and Jackett once, and says how many are in both; each search source has a checkbox, so the list can show the sites of one only
