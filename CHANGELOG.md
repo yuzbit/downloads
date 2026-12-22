@@ -3,6 +3,10 @@
 Each version's section becomes the notes of its GitHub Release and of the release center (up.yuzbit.com).
 Newest first; headings look like `## v0.1.0 — 2026-12-19`. Fixes start with `Fix: `.
 
+## v0.1.2 — 2026-12-21
+
+- The Downloads folder is made in each user's personal folder the first time they open the app, so it is there in Files before anything is downloaded; a new one is named in English like the Photos folder, and one already there in either language is used
+
 ## v0.1.1 — 2026-12-21
 
 - Prowlarr and Jackett installed beside the app (as YesNAS's setup does) are added as search sources by themselves: the app reads their API keys, gives them a sign-in, and adds each once, so one an admin removes stays removed

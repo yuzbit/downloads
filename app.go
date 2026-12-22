@@ -91,6 +91,15 @@ func fail(w http.ResponseWriter, code int, msg string) {
 
 func (a *App) me(w http.ResponseWriter, r *http.Request, u *User) {
 	dir, _ := a.defaultDir(r.Context(), u, r.URL.Query().Get("lang"))
+	a.store.mu.Lock()
+	chosen := a.store.Dirs[u.Name] != ""
+	a.store.mu.Unlock()
+	if dir != "" && !chosen {
+		// the default folder is there in Files from the first visit, not only after the first download
+		if _, err := a.writable(r.Context(), u, dir); err != nil {
+			slog.Debug("default folder", "err", err)
+		}
+	}
 	me := map[string]any{"name": u.Name, "admin": u.Admin, "dir": dir, "sources": len(a.store.Sources) > 0}
 	if a.center != nil {
 		for k, v := range a.center.status() {
@@ -100,7 +109,9 @@ func (a *App) me(w http.ResponseWriter, r *http.Request, u *User) {
 	reply(w, me)
 }
 
-// defaultDir is the folder a user last saved to, or Downloads next to their photos folder
+// defaultDir is the folder a user last saved to, or Downloads next to their photos folder. A folder named in either
+// language that is there already is used; a new one is named in English, like the photos folder YesNAS makes, so
+// changing the language doesn't make a second one.
 func (a *App) defaultDir(ctx context.Context, u *User, lang string) (string, error) {
 	a.store.mu.Lock()
 	d := a.store.Dirs[u.Name]
@@ -112,11 +123,19 @@ func (a *App) defaultDir(ctx context.Context, u *User, lang string) (string, err
 	if err != nil {
 		return "", err
 	}
-	name := "Downloads"
+	home := path.Dir(h.Path)
+	names := []string{"Downloads", "下载"}
 	if lang == "zh" {
-		name = "下载"
+		names = []string{"下载", "Downloads"}
 	}
-	return path.Join(path.Dir(h.Path), name), nil
+	for _, n := range names {
+		if in, ok := a.cfg.inside(path.Join(home, n)); ok {
+			if st, err := os.Stat(in); err == nil && st.IsDir() {
+				return path.Join(home, n), nil
+			}
+		}
+	}
+	return path.Join(home, "Downloads"), nil
 }
 
 // Task is one download as the page shows it
