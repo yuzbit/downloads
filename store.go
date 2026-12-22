@@ -54,6 +54,8 @@ type saved struct {
 	Checks  map[string]*Check   `json:"checks"`            // the last check of each public site, by Prowlarr definition name
 	Speed   Speed               `json:"speed"`             // how fast and when downloads run
 	Bundled map[string]bool     `json:"bundled,omitempty"` // the managers installed beside this app that were added once, by kind
+	Picked  map[string]bool     `json:"picked,omitempty"`  // those whose sites to start with were chosen, by kind
+	Filter  *Filter             `json:"filter,omitempty"`  // the content filter; nil is the defaults
 }
 
 // Store keeps saved in one JSON file, written whole each time

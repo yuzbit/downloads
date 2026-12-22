@@ -3,6 +3,12 @@
 Each version's section becomes the notes of its GitHub Release and of the release center (up.yuzbit.com).
 Newest first; headings look like `## v0.1.0 — 2026-12-19`. Fixes start with `Fix: `.
 
+## v0.1.3 — 2026-12-22
+
+- Prowlarr and Jackett installed beside the app start with sites: every public site that answers from the NAS is turned on once, a site both have only in the one that answered faster
+- A search with no site to ask says so, with a button to choose sites, instead of ending at once with nothing
+- Content filter in Search settings: hide adult content (by the site's category and words in the title) and violent or gory content, both on by default, and blocked words of an admin's own; it applies to everyone, and the results say how many were filtered. Adult-only sites aren't turned on while adult content is hidden
+
 ## v0.1.2 — 2026-12-21
 
 - The Downloads folder is made in each user's personal folder the first time they open the app, so it is there in Files before anything is downloaded; a new one is named in English like the Photos folder, and one already there in either language is used

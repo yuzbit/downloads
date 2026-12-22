@@ -73,6 +73,8 @@ func (a *App) routes(mux *http.ServeMux) {
 	api("GET /api/sites", a.sites)
 	api("POST /api/sites/check", a.checkSites)
 	api("PUT /api/sites", a.saveSites)
+	api("GET /api/filter", a.getFilter)
+	api("PUT /api/filter", a.saveFilter)
 	api("GET /api/speed", a.speed)
 	api("PUT /api/speed", a.saveSpeed)
 }

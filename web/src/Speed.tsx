@@ -8,7 +8,7 @@ import { Button, cn, Dialog, DialogRow, Spinner } from './ui'
 export type Speed = { mode: 'full' | 'net'; down: number; up: number; hours: boolean; from: string; to: string }
 
 /** An on/off switch */
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
       type="button"

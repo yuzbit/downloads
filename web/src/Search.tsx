@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, type Source } from './api'
+import { api, type Filter, type Source } from './api'
 import { t } from './i18n'
-import { Button, cn, Dialog, Dot, Icon, ICON, Segmented, Spinner, Tabs } from './ui'
+import { Switch } from './Speed'
+import { Button, cn, Dialog, DialogRow, Dot, Icon, ICON, Segmented, Spinner, Tabs } from './ui'
 
-export type SearchTab = 'sources' | 'sites'
+export type SearchTab = 'sources' | 'sites' | 'filter'
 
 const note = 'mt-3 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs leading-5 text-red-300'
 
@@ -13,6 +14,7 @@ export function SearchSettings({ tab, onTab, onClose, onSaved }: { tab: SearchTa
   const [round, setRound] = useState(0) // each save loads both tabs again, as saved
   const sources = useSources(open, round)
   const sites = useSites(open, tab === 'sites', round)
+  const filter = useFilter(open, round)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   useEffect(() => setErr(''), [tab])
@@ -22,6 +24,7 @@ export function SearchSettings({ tab, onTab, onClose, onSaved }: { tab: SearchTa
     try {
       const n = await sources.save()
       await sites.save()
+      await filter.save()
       onSaved(n)
       setRound((r) => r + 1)
     } catch (e) {
@@ -54,13 +57,65 @@ export function SearchSettings({ tab, onTab, onClose, onSaved }: { tab: SearchTa
           items={[
             { id: 'sources', name: t`Search sources` },
             { id: 'sites', name: t`Sites` },
+            { id: 'filter', name: t`Content filter` },
           ]}
         />
       </div>
-      {tab === 'sites' ? sites.body : sources.body}
+      {tab === 'sites' ? sites.body : tab === 'filter' ? filter.body : sources.body}
       {err && <p className={note}>{err}</p>}
     </Dialog>
   )
+}
+
+/** The content filter: kinds of results to hide, and words of one's own. Admins set it for everyone. */
+function useFilter(open: boolean, round: number): { body: ReactNode; save: () => Promise<void> } {
+  const [f, setF] = useState<Filter | null>(null)
+  const [text, setText] = useState('')
+  const [err, setErr] = useState('')
+  const [dirty, setDirty] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    setF(null)
+    setErr('')
+    setDirty(false)
+    api<Filter>('filter').then(
+      (v) => (setF(v), setText(v.words.join('\n'))),
+      (e: Error) => setErr(e.message),
+    )
+  }, [open, round])
+  const set = (v: Partial<Filter>) => (setF((o) => o && { ...o, ...v }), setDirty(true))
+  const save = async () => {
+    if (!f || !dirty) return
+    const words = text.split(/[\n,，]/).map((w) => w.trim()).filter(Boolean)
+    await api('filter', { method: 'PUT', body: { ...f, words } })
+  }
+  const body = !f ? (
+    <div className="flex justify-center py-10 text-sub">{err ? <span className="text-[13px]">{err}</span> : <Spinner />}</div>
+  ) : (
+    <div>
+      <p className="text-[13px] text-sub">{t`Hides search results for everyone on this NAS. Downloads already added aren't affected.`}</p>
+      <div className="mt-4 rounded-lg border border-edge px-4 py-3">
+        <DialogRow label={t`Hide adult content`} desc={t`By the category sites give, and by words in the title`}>
+          <Switch on={f.adult} onChange={(v) => set({ adult: v })} label={t`Hide adult content`} />
+        </DialogRow>
+        <DialogRow label={t`Hide violent and gory content`} desc={t`By words in the title, such as gore or 血腥`}>
+          <Switch on={f.violence} onChange={(v) => set({ violence: v })} label={t`Hide violent and gory content`} />
+        </DialogRow>
+      </div>
+      <div className="mt-5 mb-2 text-sm font-medium">{t`Blocked words`}</div>
+      <textarea
+        value={text}
+        onChange={(e) => (setText(e.target.value), setDirty(true))}
+        rows={5}
+        spellCheck={false}
+        placeholder={t`One per line, such as CAM or 枪战`}
+        aria-label={t`Blocked words`}
+        className="field h-28! w-full resize-y py-2 text-[13px] leading-5"
+      />
+      <p className="mt-1.5 text-xs text-sub">{t`Results whose title has any of these words aren't shown. Words in Latin letters count as whole words.`}</p>
+    </div>
+  )
+  return { body, save }
 }
 
 /** The search sources: each one a card that opens to its name, address and key */

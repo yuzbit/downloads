@@ -28,6 +28,7 @@ type Hit struct {
 	Link   string `json:"link"`             // a magnet or an address of a .torrent file
 	Page   string `json:"page,omitempty"`   // the result's page on its site
 	Poster string `json:"poster,omitempty"` // a picture of what it is
+	Cats   []int  `json:"-"`                // the Newznab categories the site gave it, for the content filter
 }
 
 func urlUnescape(s string) (string, error) { return url.QueryUnescape(s) }
@@ -102,6 +103,8 @@ func query(ctx context.Context, src Source, q string) ([]Hit, error) {
 			switch a.Name {
 			case "seeders":
 				h.Seeds = n
+			case "category":
+				h.Cats = append(h.Cats, n)
 			case "peers":
 				h.Peers = n
 			case "magneturl":
@@ -137,6 +140,9 @@ type prowlarrHit struct {
 	Info     string `json:"infoUrl"`
 	Poster   string `json:"posterUrl"`
 	IMDb     int    `json:"imdbId"`
+	Cats     []struct {
+		ID int `json:"id"`
+	} `json:"categories"`
 }
 
 // part is one site, or one Torznab address, to search
@@ -319,6 +325,9 @@ func prowlarrHits(src Source, list []prowlarrHit) []Hit {
 			continue
 		}
 		h := Hit{Name: it.Title, Size: it.Size, Seeds: it.Seeders, Peers: it.Seeders + it.Leechers, Source: it.Indexer, Link: it.Magnet, Page: web(it.Info), Poster: web(it.Poster)}
+		for _, c := range it.Cats {
+			h.Cats = append(h.Cats, c.ID)
+		}
 		if h.Poster == "" && it.IMDb > 0 {
 			h.Poster = imdbPoster(it.IMDb)
 		}
@@ -425,6 +434,7 @@ func (a *App) search(w http.ResponseWriter, r *http.Request, u *User) {
 	}()
 	var subs []subject
 	looked := false
+	filter := a.filter().matcher()
 	runParts(r.Context(), ps, func(name string, hits []Hit, err error) {
 		if err != nil {
 			send(map[string]any{"site": name, "failed": true})
@@ -433,7 +443,8 @@ func (a *App) search(w http.ResponseWriter, r *http.Request, u *User) {
 		if !looked {
 			subs, looked = <-art, true
 		}
-		send(map[string]any{"site": name, "hits": withArt(relevant(hits, q), subs, q)})
+		kept, hidden := filter.keep(relevant(hits, q))
+		send(map[string]any{"site": name, "hits": withArt(kept, subs, q), "hidden": hidden})
 	})
 	send(map[string]bool{"end": true})
 }

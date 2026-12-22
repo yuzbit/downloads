@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -72,8 +73,15 @@ func (b bundled) apiKey() string {
 // linkBundled adds each bundled manager that hasn't been added yet, trying again while it starts up
 func (a *App) linkBundled(ctx context.Context) {
 	user, pass := env("DL_MANAGER_USER", "admin"), os.Getenv("DL_MANAGER_PASSWORD")
-	for _, b := range bundledFrom() {
+	var wg sync.WaitGroup
+	defer func() {
 		go func() {
+			wg.Wait()
+			a.pickSites(ctx)
+		}()
+	}()
+	for _, b := range bundledFrom() {
+		wg.Go(func() {
 			wait := 5 * time.Second
 			for {
 				a.store.mu.Lock()
@@ -95,7 +103,7 @@ func (a *App) linkBundled(ctx context.Context) {
 				}
 				wait = min(wait*2, 2*time.Minute)
 			}
-		}()
+		})
 	}
 }
 

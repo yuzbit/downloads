@@ -345,6 +345,7 @@ export function App() {
               has={has}
               added={added}
               onSources={() => setEditing("sources")}
+              onSites={() => setEditing("sites")}
               onGrab={(link) => (setGrabbed(link), setAdding([link]))}
             />
           </section>
@@ -1049,6 +1050,7 @@ function SearchView({
   has,
   added,
   onSources,
+  onSites,
   onGrab,
 }: {
   q: string;
@@ -1057,6 +1059,7 @@ function SearchView({
   has: boolean;
   added: ReadonlySet<string>;
   onSources: () => void;
+  onSites: () => void;
   onGrab: (link: string) => void;
 }) {
   const [hits, setHits] = useState<Hit[] | null>(null);
@@ -1065,6 +1068,9 @@ function SearchView({
     null,
   );
   const [err, setErr] = useState("");
+  // the search sources have no sites to search: nothing was asked
+  const [noSites, setNoSites] = useState(false);
+  const [hidden, setHidden] = useState(0); // results the content filter left out
   const run = useRef<AbortController | null>(null);
   useEffect(() => () => run.current?.abort(), []);
   useEffect(() => void go(), [n]);
@@ -1077,13 +1083,19 @@ function SearchView({
     setHits([]);
     setFailed([]);
     setErr("");
+    setNoSites(false);
+    setHidden(0);
     setProg({ done: 0, total: 1 });
     try {
       await searchStream(q.trim(), ctl.signal, (e) => {
         if (ctl.signal.aborted) return;
-        if (e.total !== undefined) setProg({ done: 0, total: e.total });
+        if (e.total !== undefined) {
+          setProg({ done: 0, total: e.total });
+          setNoSites(e.total === 0);
+        }
         if (e.site !== undefined) {
           setProg((p) => p && { ...p, done: p.done + 1 });
+          if (e.hidden) setHidden((n) => n + e.hidden!);
           if (e.failed) setFailed((f) => [...f, e.site!]);
           else if (e.hits?.length)
             setHits((h) =>
@@ -1115,7 +1127,7 @@ function SearchView({
           />
         </div>
       )}
-      {(busy || failed.length > 0) && hits !== null && (
+      {(busy || failed.length > 0 || hidden > 0) && hits !== null && (
         <div className="flex items-center gap-2 border-b border-edge px-5 py-2.5 text-xs text-sub">
           {busy && <Spinner size={12} />}
           <span>
@@ -1123,6 +1135,11 @@ function SearchView({
               ? t`Searching ${prog!.done}/${prog!.total} sites · ${hits.length} found`
               : t`${hits.length} found`}
           </span>
+          {hidden > 0 && (
+            <span className="text-mute">
+              · {t`${hidden} filtered`}
+            </span>
+          )}
           {failed.length > 0 && (
             <span className="text-mute" title={failed.join(", ")}>
               · {t`${failed.length} didn't answer`}
@@ -1152,6 +1169,17 @@ function SearchView({
           <div className="flex justify-center py-16 text-sub">
             <Spinner />
           </div>
+        ) : noSites && !err ? (
+          <EmptyState
+            icon={ICON.search}
+            title={t`No sites to search yet`}
+            desc={
+              me?.admin
+                ? t`Turn on sites in Search settings. After setup, sites that answer from this NAS are turned on by themselves, which can take a few minutes.`
+                : t`Ask an admin to turn on sites to search.`
+            }
+            action={me?.admin && <Button onClick={onSites}>{t`Choose sites`}</Button>}
+          />
         ) : (
           <EmptyState
             icon={ICON.search}

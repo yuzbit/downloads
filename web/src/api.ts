@@ -49,7 +49,11 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   return data
 }
 
-export type SearchEvent = { total?: number; site?: string; hits?: Hit[]; failed?: boolean; end?: boolean }
+// hidden: how many of the site's results the content filter left out
+export type SearchEvent = { total?: number; site?: string; hits?: Hit[]; hidden?: number; failed?: boolean; end?: boolean }
+
+/** The content filter, set by admins for everyone */
+export type Filter = { adult: boolean; violence: boolean; words: string[] }
 
 /** Searches all sites; on gets the number of sites first, then each site's results as it answers, then the end */
 export async function searchStream(q: string, signal: AbortSignal, on: (e: SearchEvent) => void) {
