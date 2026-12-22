@@ -3,6 +3,10 @@
 Each version's section becomes the notes of its GitHub Release and of the release center (up.yuzbit.com).
 Newest first; headings look like `## v0.1.0 — 2026-12-19`. Fixes start with `Fix: `.
 
+## v0.1.6 — 2026-12-22
+
+- Save to shows the folder as YesNAS's Files does, such as My Files/Downloads (needs YesNAS 0.8.12)
+
 ## v0.1.5 — 2026-12-22
 
 - Pausing, resuming, starting, retrying, removing and scheduling downloads each say in a message how it went, and why when it failed

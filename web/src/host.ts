@@ -32,7 +32,25 @@ window.addEventListener('message', (e: MessageEvent) => {
     waiting.get(m.id)?.(m)
     waiting.delete(m.id)
   }
+  if (m?.type === 'app:placed' && typeof m.id === 'string') {
+    naming.get(m.id)?.(Array.isArray(m.names) ? m.names : [])
+    naming.delete(m.id)
+  }
 })
+
+// kept apart from waiting: these are no dialogs, and an older YesNAS never answers
+const naming = new Map<string, (names: unknown[]) => void>()
+
+/** How YesNAS's Files shows a folder (My Files/Downloads); the path itself on our own or when YesNAS doesn't say */
+export function placeName(path: string): Promise<string> {
+  if (!embedded || !path) return Promise.resolve(path)
+  const id = `p${++seq}`
+  return new Promise((done) => {
+    const late = setTimeout(() => (naming.delete(id), done(path)), 2000)
+    naming.set(id, (names) => (clearTimeout(late), done(typeof names[0] === 'string' && names[0] ? names[0] : path)))
+    send({ type: 'app:places', id, paths: [path] })
+  })
+}
 if (embedded) send({ type: 'app:hello' })
 
 function request(m: Record<string, unknown>) {

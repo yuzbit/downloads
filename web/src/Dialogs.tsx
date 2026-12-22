@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, fromField, nextHour, toField, type Task } from './api'
 import { When, ClockTime, DayField } from './When'
-import { embedded, pickFiles, pickFolder, report, toast } from './host'
+import { embedded, pickFiles, pickFolder, placeName, report, toast } from './host'
 import { t } from './i18n'
 import { Button, cn, Dialog, DialogRow, Icon, ICON, Segmented, Spinner } from './ui'
 
@@ -38,6 +38,18 @@ const tomorrow = () => {
 }
 
 /** New download: links (one per line) and .torrent files, and where to save */
+/** A folder as YesNAS's Files shows it (My Files/Downloads), the path until it says */
+function usePlaceName(path: string) {
+  const [name, setName] = useState(path)
+  useEffect(() => {
+    let on = true
+    setName(path)
+    void placeName(path).then((n) => on && setName(n))
+    return () => void (on = false)
+  }, [path])
+  return name
+}
+
 export function NewDialog({ open, links, dir, onClose, onAdded }: { open: boolean; links: string[]; dir: string; onClose: () => void; onAdded: (dir: string, count: number, later: boolean) => void }) {
   const [text, setText] = useState('')
   const [torrents, setTorrents] = useState<Torrent[]>([])
@@ -45,6 +57,7 @@ export function NewDialog({ open, links, dir, onClose, onAdded }: { open: boolea
   const [tab, setTab] = useState<'links' | 'torrents'>('links')
   const [over, setOver] = useState(false) // files are being dragged over the torrent area
   const [to, setTo] = useState('')
+  const shownTo = usePlaceName(to)
   const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -223,8 +236,8 @@ export function NewDialog({ open, links, dir, onClose, onAdded }: { open: boolea
             className="group flex h-12 w-full items-center gap-3 border-b border-edge text-left"
           >
             <span className="shrink-0 text-sm">{t`Save to`}</span>
-            <span className="ml-auto min-w-0 truncate font-mono text-[13px] text-sub group-hover:text-ink" title={to}>
-              {to || '—'}
+            <span className="ml-auto min-w-0 truncate text-[13px] text-sub group-hover:text-ink" title={to}>
+              {shownTo || '—'}
             </span>
             <Icon d={ICON.chevronRight} size={14} stroke={2} className="shrink-0 text-mute" />
           </button>
