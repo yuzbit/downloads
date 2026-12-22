@@ -224,6 +224,8 @@ export const ZH: Record<string, string> = {
     '请在搜索设置里开启站点。安装后，能从这台 NAS 访问的站点会自动开启，需要几分钟。',
   'Ask an admin to turn on sites to search.': '请管理员开启要搜索的站点。',
   'Choose sites': '选择站点',
+  '{0} working sites, {1} of them in both': '可用站点 {0} 个，其中 {1} 个重复',
+  '{0} working sites': '可用站点 {0} 个',
   'Content filter': '内容过滤',
   "Hides search results for everyone on this NAS. Downloads already added aren't affected.": '对这台 NAS 上所有人的搜索结果生效，不影响已经添加的下载。',
   'Hide adult content': '隐藏成人内容',

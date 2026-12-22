@@ -336,6 +336,7 @@ function useSites(open: boolean, shown: boolean, round: number): { body: ReactNo
   const [show, setShow] = useState<'ok' | 'all'>('ok')
   const [find, setFind] = useState('')
   const [err, setErr] = useState('')
+  const [hide, setHide] = useState<Set<string>>(new Set()) // search sources unticked above the list: their sites aren't shown
   const loaded = useRef(false)
 
   const check = async () => {
@@ -370,6 +371,7 @@ function useSites(open: boolean, shown: boolean, round: number): { body: ReactNo
     setData(null)
     setErr('')
     setFind('')
+    setHide(new Set())
     setChanged(false)
     void load(true)
   }, [open, active, round])
@@ -397,9 +399,19 @@ function useSites(open: boolean, shown: boolean, round: number): { body: ReactNo
   }, [data])
   const ticked = (r: Row) => r.via.some((v) => on.has(ref(v)))
   const good = rows.filter((r) => r.best?.ok)
+  // working in more than one search source
+  const twice = good.filter((r) => r.via.filter((v) => v.check?.ok).length > 1).length
+  // with a search source unticked, the list holds only the others' copies
+  const seen = (r: Row): Row | null => {
+    if (!hide.size) return r
+    const via = r.via.filter((v) => !hide.has(v.src))
+    return via.length ? { ...r, via, best: fastest(via)?.check ?? via.find((v) => v.check)?.check } : null
+  }
+  const shownRows = rows.map(seen).filter((r): r is Row => !!r)
+  const shownGood = shownRows.filter((r) => r.best?.ok)
   const words = find.trim().toLowerCase()
   // the ticked ones stay in view even when they can't be reached, and come first
-  const list = (show === 'ok' ? rows.filter((r) => r.best?.ok || ticked(r)) : rows)
+  const list = (show === 'ok' ? shownRows.filter((r) => r.best?.ok || ticked(r)) : shownRows)
     .filter((r) => !words || `${r.name} ${r.desc} ${r.lang} ${(r.kinds ?? []).map((k) => t(k)).join(' ')}`.toLowerCase().includes(words))
     .sort((x, y) => Number(ticked(y)) - Number(ticked(x)))
   const flip = (rs: Row[], want: boolean) => {
@@ -413,8 +425,8 @@ function useSites(open: boolean, shown: boolean, round: number): { body: ReactNo
       return n
     })
   }
-  const allGood = good.length > 0 && good.every(ticked)
-  const someGood = good.some(ticked)
+  const allGood = shownGood.length > 0 && shownGood.every(ticked)
+  const someGood = shownGood.some(ticked)
   const save = async () => {
     if (!changed || !data) return
     const failed: string[] = []
@@ -437,17 +449,8 @@ function useSites(open: boolean, shown: boolean, round: number): { body: ReactNo
   ) : (
     <div>
       <div className="flex items-center justify-between text-[13px]">
-        {/* how many of each search source's sites work */}
-        <span className="flex flex-wrap gap-x-5 gap-y-1 tabular-nums">
-          {data.managers.map((m) => {
-            const mine = data.sites.filter((s) => s.src === m.id)
-            return (
-              <span key={m.id}>
-                <span className="text-sub">{m.name || m.kind}</span> {t`Working ${mine.filter((s) => s.check?.ok).length} / All ${mine.length}`}
-              </span>
-            )
-          })}
-        </span>
+        {/* a site in both search sources is one row, so this is less than the sum of the counts below */}
+        <span className="tabular-nums">{twice ? t`${good.length} working sites, ${twice} of them in both` : t`${good.length} working sites`}</span>
         {running ? (
           <span className="flex items-center gap-2 text-sub">
             <Spinner size={13} />
@@ -458,6 +461,25 @@ function useSites(open: boolean, shown: boolean, round: number): { body: ReactNo
             {t`Check again`}
           </button>
         )}
+      </div>
+      {/* how many of each search source's sites work; unticking one shows only the others' sites */}
+      <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1.5 text-[13px] tabular-nums">
+        {data.managers.map((m) => {
+          const mine = data.sites.filter((s) => s.src === m.id)
+          const shownHere = !hide.has(m.id)
+          return (
+            <label key={m.id} className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={shownHere}
+                disabled={shownHere && data.managers.length - hide.size <= 1}
+                onChange={() => setHide((h) => (shownHere ? new Set([...h, m.id]) : new Set([...h].filter((x) => x !== m.id))))}
+                className="size-4 shrink-0 accent-[var(--color-accent)]"
+              />
+              <span className="text-sub">{m.name || m.kind}</span> {t`Working ${mine.filter((s) => s.check?.ok).length} / All ${mine.length}`}
+            </label>
+          )
+        })}
       </div>
       {down.map((m) => (
         <p key={m.id} className="mt-2 text-xs text-red-300">
@@ -479,13 +501,13 @@ function useSites(open: boolean, shown: boolean, round: number): { body: ReactNo
           ]}
         />
       </div>
-      {good.length > 0 && (
+      {shownGood.length > 0 && (
         <label className="mt-3 mb-2 flex w-fit cursor-pointer items-center gap-3 px-3 text-[13px]">
           <input
             type="checkbox"
             checked={allGood}
             ref={(el) => void (el && (el.indeterminate = someGood && !allGood))}
-            onChange={() => flip(good, !allGood)}
+            onChange={() => flip(shownGood, !allGood)}
             className="size-4 shrink-0 accent-[var(--color-accent)]"
           />
           {t`Select all working sites`}
